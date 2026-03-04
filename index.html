@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate Channel Art Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://js.puter.com/v2/"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --apple-bg: #f5f5f7;
+            --apple-card: #ffffff;
+            --apple-text: #1d1d1f;
+            --apple-text-muted: #86868b;
+            --apple-border: rgba(0, 0, 0, 0.05);
+            --apple-accent: #0071e3;
+            --apple-accent-hover: #0077ED;
+            --apple-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+            --apple-radius: 18px;
+            --safe-zone-color: rgba(0, 0, 0, 0.15);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --apple-bg: #000000;
+                --apple-card: #1c1c1e;
+                --apple-text: #f5f5f7;
+                --apple-text-muted: #86868b;
+                --apple-border: rgba(255, 255, 255, 0.1);
+                --apple-accent: #0A84FF;
+                --apple-accent-hover: #409CFF;
+                --apple-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+                --safe-zone-color: rgba(255, 255, 255, 0.2);
+            }
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--apple-bg);
+            color: var(--apple-text);
+            -webkit-font-smoothing: antialiased;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            border: 2px solid rgba(128, 128, 128, 0.2);
+            border-top-color: var(--apple-accent);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Dynamic Container for Results */
+        .art-result-container {
+            position: relative;
+            width: 100%;
+            overflow: hidden;
+            background-color: var(--apple-card);
+            border: 1px solid var(--apple-border);
+            transition: transform 0.3s cubic-bezier(0.25, 0.1, 0.25, 1), box-shadow 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            box-shadow: var(--apple-shadow);
+        }
+
+        /* Mode Styles */
+        .mode-logo .art-result-container {
+            aspect-ratio: 1 / 1;
+            border-radius: 24px;
+        }
+
+        .mode-banner .art-result-container {
+            aspect-ratio: 16 / 9;
+            border-radius: 16px;
+        }
+
+        .art-result-container:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .art-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .download-panel {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.7);
+            padding: 12px;
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            transform: translateY(100%);
+            transition: transform 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
+            backdrop-filter: saturate(180%) blur(20px);
+            -webkit-backdrop-filter: saturate(180%) blur(20px);
+            border-top: 1px solid var(--apple-border);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .download-panel {
+                background: rgba(28, 28, 30, 0.7);
+            }
+        }
+
+        .art-result-container:hover .download-panel {
+            transform: translateY(0);
+        }
+
+        .download-btn {
+            padding: 6px 14px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border-radius: 16px;
+            background: var(--apple-text);
+            color: var(--apple-bg);
+            transition: transform 0.15s, opacity 0.2s;
+            border: none;
+            cursor: pointer;
+        }
+
+        .download-btn:hover {
+            opacity: 0.8;
+            transform: scale(1.05);
+        }
+
+        /* Mobile Safe Zone Guide (Banner Mode) */
+        .safe-zone-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            display: none;
+            border-top: 1px dashed var(--safe-zone-color);
+            border-bottom: 1px dashed var(--safe-zone-color);
+            height: 33.3%;
+            top: 33.3%;
+            background: rgba(0, 0, 0, 0.05);
+        }
+
+        .mode-banner .art-result-container:hover .safe-zone-overlay {
+            display: block;
+        }
+
+        /* Custom UI Elements */
+        .apple-card {
+            background-color: var(--apple-card);
+            border: 1px solid var(--apple-border);
+            border-radius: var(--apple-radius);
+            box-shadow: var(--apple-shadow);
+        }
+
+        .apple-input {
+            width: 100%;
+            background-color: var(--apple-bg);
+            border: 1px solid var(--apple-border);
+            border-radius: 12px;
+            padding: 12px 16px;
+            color: var(--apple-text);
+            font-size: 0.95rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            outline: none;
+        }
+
+        .apple-input:focus {
+            border-color: var(--apple-accent);
+            box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.2);
+        }
+
+        .apple-label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--apple-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 6px;
+        }
+
+        .apple-btn-primary {
+            width: 100%;
+            background-color: var(--apple-accent);
+            color: white;
+            font-weight: 500;
+            padding: 14px;
+            border-radius: 14px;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 1rem;
+        }
+
+        .apple-btn-primary:active {
+            transform: scale(0.98);
+        }
+
+        .apple-btn-primary:hover:not(:disabled) {
+            background-color: var(--apple-accent-hover);
+        }
+
+        .apple-btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* Segmented Control */
+        .segmented-control {
+            background-color: var(--apple-bg);
+            padding: 4px;
+            border-radius: 10px;
+            display: flex;
+            position: relative;
+            border: 1px solid var(--apple-border);
+        }
+
+        .segment-btn {
+            flex: 1;
+            padding: 8px 12px;
+            text-align: center;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--apple-text-muted);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: color 0.2s;
+            position: relative;
+            z-index: 2;
+        }
+
+        .segment-btn.active {
+            color: var(--apple-text);
+        }
+
+        .segment-highlight {
+            position: absolute;
+            top: 4px;
+            bottom: 4px;
+            left: 4px;
+            width: calc(50% - 4px);
+            background-color: var(--apple-card);
+            border-radius: 8px;
+            transition: transform 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
+            z-index: 1;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+
+
+        /* Title Gradient */
+        .title-gradient {
+            background: linear-gradient(135deg, var(--apple-text) 0%, var(--apple-text-muted) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--apple-bg);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--apple-text-muted);
+            border-radius: 4px;
+            border: 2px solid var(--apple-bg);
+        }
+    </style>
+</head>
+
+<body class="min-h-screen p-4 md:p-8">
+
+
+
+    <div class="max-w-[1280px] mx-auto">
+
+        <header class="text-center mb-12 mt-6">
+            <h1 class="text-4xl md:text-5xl font-bold title-gradient mb-3" style="letter-spacing: -0.03em;">
+                Channel Art Studio
+            </h1>
+            <p class="text-[var(--apple-text-muted)] text-lg max-w-2xl mx-auto font-medium">
+                Design cohesive, premium channel branding in seconds using AI.
+            </p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+            <!-- CONTROLS SIDEBAR -->
+            <div class="lg:col-span-4 apple-card p-6 space-y-6">
+
+                <!-- Toggle Mode -->
+                <div class="segmented-control">
+                    <div class="segment-highlight" id="modeHighlight"></div>
+                    <div id="btnModeLogo" onclick="setMode('logo')" class="segment-btn active">Logo</div>
+                    <div id="btnModeBanner" onclick="setMode('banner')" class="segment-btn">Banner</div>
+                </div>
+
+                <div>
+                    <label class="apple-label">Channel Name / Brand Text</label>
+                    <input type="text" id="channelName" placeholder="e.g., Apple Labs" class="apple-input">
+                </div>
+
+                <div>
+                    <label class="apple-label">Custom Prompt Override (Optional)</label>
+                    <textarea id="customPrompt" rows="2"
+                        placeholder="Describe specific elements... (e.g., 'minimalist frosted glass')"
+                        class="apple-input resize-none"></textarea>
+                    <p class="text-[10px] text-[var(--apple-text-muted)] mt-2">Combined with the selections below.</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="apple-label">Vibe & Emotion</label>
+                        <select id="logoEmotion" class="apple-input appearance-none">
+                            <option value="Calm, minimalist, sophisticated, premium, clean UI layout">Premium Minimal
+                            </option>
+                            <option value="Trustworthy, analytical, highly professional, corporate">Professional
+                            </option>
+                            <option value="High-energy, hyped, explosive, exciting, vibrant">Energetic</option>
+                            <option value="Aggressive, sharp, competitive, intense gaming atmosphere">Gaming Focus
+                            </option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="apple-label">Primary Color Palette</label>
+                        <select id="logoColor" class="apple-input appearance-none">
+                            <option value="Clean Monochrome, Silver, White, Space Gray, muted neutral">Space Gray &
+                                Silver</option>
+                            <option value="Vibrant Cyan and Deep Ocean Blue">Oceanic Blue</option>
+                            <option value="Neon Pink, Purple, and Cyan accents">Cyberpunk Neon</option>
+                            <option value="Aggressive Crimson Red and Dark Black">Crimson & Black</option>
+                            <option value="Warm Gold, Soft Amber, and Beige">Soft Gold & Amber</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="apple-label">Art Style</label>
+                        <select id="logoStyle" class="apple-input appearance-none">
+                            <option
+                                value="Minimalist flat vector icon, clean elegant 2D design, plenty of negative space">
+                                Minimal Vector</option>
+                            <option
+                                value="3D rendered smooth claymation, frosted glass texture, highly tactile, soft edges">
+                                3D Glassmorphism</option>
+                            <option value="Esports team mascot style, bold clean expressive outlines">Mascot / Bold
+                            </option>
+                            <option value="Cinematic photography, photorealistic, 8k resolution focus">Photorealistic
+                            </option>
+                            <option value="Abstract geometric shapes, Bauhaus influence, crisp lines">Abstract Geometric
+                            </option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="apple-label">Lighting Style</label>
+                        <select id="lighting" class="apple-input appearance-none">
+                            <option value="Studio lighting, well-lit, soft ambient light, even exposure">Soft Studio
+                            </option>
+                            <option value="Moody, dramatic harsh shadows, dark backdrop, cinematic grading">Cinematic
+                                Dark</option>
+                            <option value="Neon glowing accents, backlit rim lighting, high contrast">Neon Edge</option>
+                            <option value="Natural sunlight, realistic outdoor golden hour lighting">Natural Outdoor
+                            </option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="apple-label">Composition & Detail</label>
+                    <select id="detailLevel" class="apple-input appearance-none">
+                        <option
+                            value="Extremely minimalist, simple, uncluttered, completely focused on the core subject with vast negative space">
+                            Minimal (Apple-like Focus)</option>
+                        <option value="Balanced composition, moderate details, standard layout">Balanced Standard
+                        </option>
+                        <option value="Highly intricate, maximum detail, rich complex textures all around">Intricate
+                            Maximalist</option>
+                    </select>
+                </div>
+
+                <button id="generateBtn" onclick="generateBatch()" class="apple-btn-primary mt-2">
+                    <span>Generate 5 Options</span>
+                </button>
+            </div>
+
+            <!-- RESULTS GRID -->
+            <div id="resultsWrapper" class="lg:col-span-8 apple-card p-6 min-h-[600px] flex flex-col mode-logo">
+
+                <div class="flex justify-between items-center mb-6 pb-4 border-b border-[var(--apple-border)]">
+                    <h2 class="text-xl font-semibold" id="resultsTitle" style="letter-spacing: -0.01em;">Your Logo
+                        Concepts</h2>
+                    <span id="statusText" class="text-sm text-[var(--apple-text-muted)] font-medium">Ready</span>
+                </div>
+
+                <!-- Grid for 5 Images -->
+                <div id="resultsGrid" class="grid grid-cols-2 md:grid-cols-3 gap-6 flex-grow place-content-start">
+                    <!-- Initial Empty States -->
+                    <div class="art-result-container opacity-50 bg-[var(--apple-bg)]">
+                        <div class="text-3xl font-light text-[var(--apple-text-muted)]">1</div>
+                    </div>
+                    <div class="art-result-container opacity-50 bg-[var(--apple-bg)]">
+                        <div class="text-3xl font-light text-[var(--apple-text-muted)]">2</div>
+                    </div>
+                    <div class="art-result-container opacity-50 bg-[var(--apple-bg)]">
+                        <div class="text-3xl font-light text-[var(--apple-text-muted)]">3</div>
+                    </div>
+                    <div class="art-result-container opacity-50 bg-[var(--apple-bg)]">
+                        <div class="text-3xl font-light text-[var(--apple-text-muted)]">4</div>
+                    </div>
+                    <div class="art-result-container opacity-50 bg-[var(--apple-bg)]">
+                        <div class="text-3xl font-light text-[var(--apple-text-muted)]">5</div>
+                    </div>
+                </div>
+
+                <!-- Banner helper text -->
+                <p id="bannerHelperText" class="text-xs text-[var(--apple-text-muted)] mt-8 text-center hidden">
+                    Hover over banners to see the "Safe Zone". Keep core elements inside the dashed lines so they
+                    display correctly on mobile.
+                </p>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Hidden canvas for image format conversion -->
+    <canvas id="conversionCanvas" style="display:none;"></canvas>
+
+    <script>
+
+
+        let currentMode = 'logo'; // 'logo' or 'banner'
+        const currentImagesBase64 = [];
+
+        function setMode(mode) {
+            currentMode = mode;
+            const btnLogo = document.getElementById('btnModeLogo');
+            const btnBanner = document.getElementById('btnModeBanner');
+            const highlight = document.getElementById('modeHighlight');
+            const wrapper = document.getElementById('resultsWrapper');
+            const grid = document.getElementById('resultsGrid');
+            const title = document.getElementById('resultsTitle');
+            const helper = document.getElementById('bannerHelperText');
+
+            if (mode === 'logo') {
+                btnLogo.classList.add('active');
+                btnBanner.classList.remove('active');
+                highlight.style.transform = 'translateX(0)';
+
+                wrapper.classList.replace('mode-banner', 'mode-logo');
+                grid.classList.replace('md:grid-cols-2', 'md:grid-cols-3');
+                title.innerText = "Your Logo Concepts";
+                helper.classList.add('hidden');
+            } else {
+                btnBanner.classList.add('active');
+                btnLogo.classList.remove('active');
+                highlight.style.transform = 'translateX(100%)';
+
+                wrapper.classList.replace('mode-logo', 'mode-banner');
+                grid.classList.replace('md:grid-cols-3', 'md:grid-cols-2');
+                title.innerText = "Your Banner Concepts";
+                helper.classList.remove('hidden');
+            }
+        }
+
+        async function fetchSingleImage(promptText, isBanner, index) {
+            // Using puter.js for free, keyless AI inference natively in browser
+            const enhancedPrompt = isBanner ? `[16:9 widescreen panoramic] ${promptText}` : `[1:1 square avatar] ${promptText}`;
+
+            let delay = 1000;
+            // Retry logic
+            for (let i = 0; i < 3; i++) {
+                try {
+                    // puter.ai.txt2img returns an HTMLImageElement
+                    const imageElement = await puter.ai.txt2img(enhancedPrompt);
+
+                    if (imageElement && imageElement.src) {
+                        return imageElement.src;
+                    }
+
+                    throw new Error("Invalid output format from Puter API");
+                } catch (err) {
+                    console.error("Image gen attempt failed:", err);
+                    if (i === 2) return { error: "Failed to connect to free image generation service." };
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        async function generateBatch() {
+            const channelName = document.getElementById('channelName').value.trim() || "Untitled";
+            const customPrompt = document.getElementById('customPrompt').value.trim();
+            const emotion = document.getElementById('logoEmotion').value;
+            const color = document.getElementById('logoColor').value;
+            const style = document.getElementById('logoStyle').value;
+            const lighting = document.getElementById('lighting').value;
+            const detailLevel = document.getElementById('detailLevel').value;
+
+            const btn = document.getElementById('generateBtn');
+            const status = document.getElementById('statusText');
+            const grid = document.getElementById('resultsGrid');
+            const isBanner = currentMode === 'banner';
+
+            // UI Loading State
+            btn.disabled = true;
+            btn.innerHTML = `<div class="spinner"></div>`;
+            status.innerHTML = `<span style="color: var(--apple-accent);">Generating Layouts...</span>`;
+
+            grid.innerHTML = '';
+            for (let i = 0; i < 5; i++) {
+                grid.innerHTML += `
+                    <div id="box-${i}" class="art-result-container bg-[var(--apple-bg)] border-none shadow-inner">
+                        <div class="spinner"></div>
+                    </div>
+                `;
+            }
+
+            const promises = [];
+            currentImagesBase64.length = 0; // Clear stored images
+
+            for (let i = 0; i < 5; i++) {
+                // Construct robust prompt
+                let baseFormat = isBanner
+                    ? `A wide YouTube channel banner cover art layout. Panoramic layout. Center all core focal points and text into the literal dead center of the image. `
+                    : `A perfectly centered YouTube channel profile picture avatar, meant for a circular crop. `;
+
+                let prompt = `${baseFormat} Channel Title Context: "${channelName}". Visual Art Style: ${style}. Composition Rule: ${detailLevel}. Emotive Aesthetic: ${emotion}. Dominant Color Palette: ${color}. Environmental Lighting: ${lighting}.`;
+
+                if (customPrompt) {
+                    prompt += ` Additional Specifics: ${customPrompt}.`;
+                }
+
+                const p = new Promise(resolve => {
+                    setTimeout(async () => {
+                        const result = await fetchSingleImage(prompt, isBanner, i);
+                        let imgBase64 = null;
+                        let errorMsg = null;
+
+                        if (result && typeof result === 'string') {
+                            imgBase64 = result;
+                            currentImagesBase64[i] = imgBase64;
+                        } else if (result && result.error) {
+                            errorMsg = result.error;
+                        }
+
+                        updateGridBox(i, imgBase64, channelName, isBanner, errorMsg);
+                        resolve();
+                    }, i * 500); // Pollinations can handle parallel requests quite well
+                });
+                promises.push(p);
+            }
+
+            await Promise.all(promises);
+
+            btn.disabled = false;
+            btn.innerHTML = `<span>Generate 5 Options</span>`;
+            status.innerHTML = `<span style="color: #34c759;">Completed</span>`; // Apple Green
+        }
+
+        function updateGridBox(index, imgSrc, channelName, isBanner, errorMsg) {
+            const box = document.getElementById(`box-${index}`);
+            if (!box) return;
+
+            if (imgSrc) {
+                const safeZoneHTML = isBanner ? `<div class="safe-zone-overlay"></div>` : '';
+                const cleanName = channelName.replace(/[^a-z0-9]/gi, '_').toLowerCase() || 'design';
+                const filenameBase = `${cleanName}_${isBanner ? 'banner' : 'logo'}_${index + 1}`;
+
+                box.classList.remove('bg-[var(--apple-bg)]', 'border-none', 'shadow-inner');
+                box.innerHTML = `
+                    <img src="${imgSrc}" class="art-img" alt="Artwork Option ${index + 1}">
+                    ${safeZoneHTML}
+                    <div class="download-panel">
+                        <button onclick="downloadImage(${index}, '${filenameBase}', 'png')" class="download-btn">PNG</button>
+                        <button onclick="downloadImage(${index}, '${filenameBase}', 'jpg')" class="download-btn">JPG</button>
+                        <button onclick="downloadImage(${index}, '${filenameBase}', 'webp')" class="download-btn">WebP</button>
+                    </div>
+                `;
+            } else {
+                const message = errorMsg || "Generation Blocked";
+                box.innerHTML = `
+                    <div class="text-center p-4">
+                        <span class="text-2xl block mb-2" style="color: var(--apple-text-muted);">􀇿</span>
+                        <span class="text-[10px] text-[#ff3b30]" style="display: block; width: 100%; word-break: break-word;">${message}</span>
+                    </div>
+                `;
+            }
+        }
+
+        // Fixed Multi-format download logic for Cross-Device Support
+        function downloadImage(index, filenameBase, format) {
+            const dataUrl = currentImagesBase64[index];
+            if (!dataUrl) {
+                alert("Image data not found. Please regenerate.");
+                return;
+            }
+
+            const canvas = document.getElementById('conversionCanvas');
+            const ctx = canvas.getContext('2d');
+            const img = new Image();
+
+            // Set crossOrigin if loading from external domains, though Data URI is fine.
+            img.onload = () => {
+                canvas.width = img.width;
+                canvas.height = img.height;
+
+                // Draw white background in case of transparent PNG to JPG conversion
+                if (format === 'jpg' || format === 'jpeg') {
+                    ctx.fillStyle = "#ffffff";
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                }
+
+                ctx.drawImage(img, 0, 0);
+
+                let mimeType = 'image/png';
+                if (format === 'jpg' || format === 'jpeg') mimeType = 'image/jpeg';
+                if (format === 'webp') mimeType = 'image/webp';
+
+                // Use toBlob for better mobile compatibility than direct data URLs
+                canvas.toBlob((blob) => {
+                    if (!blob) {
+                        alert("Format conversion failed.");
+                        return;
+                    }
+
+                    const blobUrl = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = blobUrl;
+                    link.download = `${filenameBase}.${format}`;
+
+                    // Essential for mobile devices (iOS/Android browsers):
+                    document.body.appendChild(link);
+
+                    try {
+                        link.click();
+                    } catch (e) {
+                        alert("Download failed. Your browser might be blocking it.");
+                    }
+
+                    // Cleanup
+                    setTimeout(() => {
+                        document.body.removeChild(link);
+                        URL.revokeObjectURL(blobUrl);
+                    }, 100);
+
+                }, mimeType, 0.95);
+            };
+
+            img.onerror = () => {
+                alert("Failed to load image into canvas for processing.");
+            }
+
+            img.src = dataUrl;
+        }
+    </script>
+</body>
+
+</html>
